@@ -42,17 +42,19 @@ jobs:
         run: |
           DEPTH="${{ github.event.inputs.depth || 'standard' }}"
           echo "Running in $DEPTH mode..."
-          python steamery_grant_finder.py
-        # Full run: discovers foundations, screens them, checks IRS XML grant history,
-        # and generates email templates for the top candidates.
-        # standard depth (~35 min on GitHub's servers)
+          python steamery_grant_finder.py --skip-xml
+        # Discovers and screens private foundations from ProPublica filings.
+        # --skip-xml: the IRS per-filing XML address this step used now returns 404,
+        # so the grant-history check is off until a working source is added.
+        # Takes about 2.5 hours on GitHub's servers (1 request per second to ProPublica).
 
       - name: Commit updated report
         run: |
           git config user.name  "STEAMery Grant Bot"
           git config user.email "bot@github-actions"
           git add report.html results.json results.csv
-          git diff --staged --quiet || git commit -m "Auto-refresh: $(date +'%B %d, %Y') grant report"
+          git diff --staged --quiet || git commit -m "Auto-refresh: $(date +'%B %d, %Y') foundation report"
+          git pull --rebase origin main
           git push
 
       - name: Summary

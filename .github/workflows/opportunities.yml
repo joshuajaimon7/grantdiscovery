@@ -1,0 +1,49 @@
+# Daily Grant Opportunity Engine run.
+#
+# Checks Grants.gov for open federal opportunities, screens them against
+# The STEAMery's profile and publishes opportunities.html to GitHub Pages.
+# If the run fails, GitHub emails the repository owner and the previous
+# report stays online.
+
+name: Refresh Grant Opportunities
+
+on:
+  schedule:
+    - cron: "30 11 * * *"   # every day, 11:30 UTC (morning in Indiana)
+  workflow_dispatch:
+
+concurrency:
+  group: grant-reports
+  cancel-in-progress: false
+
+jobs:
+  opportunities:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Find and screen open opportunities
+        run: python opportunity_engine.py
+
+      - name: Publish report
+        run: |
+          git config user.name  "STEAMery Grant Bot"
+          git config user.email "bot@github-actions"
+          git add opportunities.html opportunities.json opportunities.csv
+          git diff --staged --quiet && { echo "No changes."; exit 0; }
+          git commit -m "Opportunities: $(date -u +'%B %d, %Y')"
+          git pull --rebase origin main
+          git push

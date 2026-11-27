@@ -4,13 +4,36 @@ A volunteer research tool for **The STEAMery** — a STEAM education nonprofit i
 
 **The problem it solves:** There are thousands of private foundations out there, but The STEAMery is disqualified from most of them. Finding that out late is expensive. This tool pre-screens foundations against The STEAMery's specific hard disqualifiers before anyone invests time in an application.
 
+## Two reports
+
+| Report | What it shows | Updated | Script |
+|---|---|---|---|
+| [Open grant opportunities](https://joshuajaimon7.github.io/grantdiscovery/opportunities.html) | Open federal grants from Grants.gov with deadlines, award ranges and an eligibility verdict | Daily | `opportunity_engine.py` |
+| [Foundation research](https://joshuajaimon7.github.io/grantdiscovery/report.html) | Private foundations from tax filings: funders to research, **not** open grants | Monthly | `steamery_grant_finder.py` |
+
+### Grant Opportunity Engine (`opportunity_engine.py`)
+
+1. Searches Grants.gov (official, free, no key) for posted and forecast opportunities open to 501(c)(3) nonprofits.
+2. Fetches full details for listings whose titles match The STEAMery's programs.
+3. Screens each against The STEAMery's profile: **eligible**, **needs review** (with the quoted rule that might block it) or **not eligible**.
+4. Scores relevance and picks up to three top picks.
+5. Writes `opportunities.html`, `opportunities.json` and `opportunities.csv`.
+
+Limits, stated plainly: many federal listings leave award amounts blank (shown as "not stated"); deadlines far in the future are treated as "rolling"; relevance is keyword-based; screening flags problems but cannot confirm eligibility. Indiana funders have no live feed, so they are kept by hand in `indiana_sources.json` with a last-verified date.
+
+```bash
+pip3 install requests
+python3 opportunity_engine.py            # about 3 minutes
+python3 -m unittest discover -s tests    # offline tests
+```
+
 ---
 
 ## What it does
 
 1. **Discovers** private foundations (990-PF filers) in Indiana + bordering states via ProPublica's free Nonprofit Explorer API — no API key required.
 2. **Screens** every candidate against The STEAMery's hard disqualifiers (new org, no site control, no audited financials, no paid staff).
-3. **Checks grant history** by parsing IRS e-file XML for the top candidates — surfaces actual evidence like "Funded [Rural Youth STEM Org] for $15,000 in 2022."
+3. **Checks grant history** (currently off: the IRS XML address it used now returns 404; the scheduled run uses `--skip-xml`) by parsing IRS e-file XML for the top candidates — surfaces actual evidence like "Funded [Rural Youth STEM Org] for $15,000 in 2022."
 4. **Outputs** two files:
    - `results.json` — full auditable log of every foundation screened (with logged rejection reasons)
    - `report.html` — beautiful interactive browser report with confidence badges, sortable table, and one-click ProPublica links
@@ -26,7 +49,7 @@ pip3 install requests lxml
 # Run a quick test (1 page per search, ~2 minutes)
 python3 steamery_grant_finder.py --dry-run
 
-# Full run (~15–30 minutes)
+# Full run (about 2.5 hours: one request per second to ProPublica)
 python3 steamery_grant_finder.py
 
 # Full run, skip XML parsing (faster, no grant history)

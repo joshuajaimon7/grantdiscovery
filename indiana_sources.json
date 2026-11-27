@@ -1,0 +1,26 @@
+{
+  "_how_to_update": "Hand-maintained. Open each link, confirm the program is open to a young 501(c)(3) like The STEAMery, note the next deadline in 'fit', and set last_verified to today's date (YYYY-MM-DD). Never mark an entry verified without opening the funder's own page.",
+  "sources": [
+    {
+      "name": "Indiana Arts Commission",
+      "url": "https://www.in.gov/arts/",
+      "what": "State arts agency grant programs",
+      "fit": "Youth Art League, ceramics, arts programming. Check the current grant cycle and organisation-age rules.",
+      "last_verified": null
+    },
+    {
+      "name": "Indiana Humanities",
+      "url": "https://indianahumanities.org/",
+      "what": "Grants for public humanities programs in Indiana",
+      "fit": "Community programs and events. Check open grant rounds.",
+      "last_verified": null
+    },
+    {
+      "name": "Indiana Office of Community and Rural Affairs (OCRA)",
+      "url": "https://www.in.gov/ocra/",
+      "what": "State rural community development programs",
+      "fit": "Facility and rural development. Many OCRA programs require a local government applicant, so confirm a nonprofit can apply or partner.",
+      "last_verified": null
+    }
+  ]
+}
