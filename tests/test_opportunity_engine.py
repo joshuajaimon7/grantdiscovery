@@ -146,6 +146,7 @@ class RealSample(unittest.TestCase):
             page = (out / "o.html").read_text()
             self.assertIn("Public Humanities Projects", page)
             self.assertIn("Indiana sources", page)
+            self.assertIn('href="opportunities.csv"', page)
             self.assertNotIn("<script>alert", page)
 
     def test_html_escapes_listing_text(self):
@@ -155,6 +156,39 @@ class RealSample(unittest.TestCase):
             p = Path(tmp) / "o.html"
             oe.write_html(p, opps, meta, [])
             self.assertNotIn("<script>alert(1)</script>", p.read_text())
+
+
+class Outputs(unittest.TestCase):
+    def test_missing_deadline_gets_a_note(self):
+        o = screened(synopsis={"responseDateStr": None}, hit={"closeDate": ""})
+        self.assertIsNone(o.close_date)
+        self.assertIn("not stated", o.close_date_note)
+
+    def test_forecast_without_date_says_not_announced(self):
+        h, d = make(hit={"oppStatus": "forecasted", "closeDate": ""},
+                    forecast={"applicantTypes": [{"id": "12", "description": "Nonprofits"}]})
+        o = oe.build_opportunity(h, d)
+        self.assertIn("not yet announced", o.close_date_note)
+
+    def test_csv_leaves_out_closed_and_unscreened(self):
+        open_ = screened(synopsis={})
+        closed = screened(hit={"id": "2"}, synopsis={"responseDateStr": "2026-01-01-00-00-00"})
+        h, _ = make(hit={"id": "3", "title": "Unrelated"})
+        unscreened = oe.build_opportunity(h, None); unscreened.verdict = "not screened"
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "o.csv"
+            oe.write_csv(p, [open_, closed, unscreened])
+            rows = p.read_text().strip().splitlines()
+        self.assertEqual(len(rows), 2)  # header + the open opportunity
+
+    def test_every_shown_row_meets_acceptance_criteria(self):
+        opps, _ = oe.run(json.loads(FIXTURE.read_text()), TODAY)
+        for o in opps:
+            if o.verdict in ("closed", "not screened"):
+                continue
+            self.assertTrue(o.close_date or o.close_date_note, o.title)
+            self.assertTrue(o.award_text, o.title)
+            self.assertTrue(o.reasons, o.title)
 
 
 if __name__ == "__main__":

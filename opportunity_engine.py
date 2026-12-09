@@ -287,6 +287,9 @@ def build_opportunity(hit: dict, detail: Optional[dict]) -> Opportunity:
     note = "" if syn else ("estimated" if close else "")
     if close and close > date.today() + timedelta(days=365 * PLACEHOLDER_YEARS_AHEAD):
         close, note = None, "rolling: no fixed deadline (placeholder date in listing)"
+    if not close and not note:
+        note = ("not yet announced (forecast)" if not syn
+                else "rolling or not stated: no deadline in the listing")
 
     opened = _date(hit.get("openDate")) or _date(src.get("postingDateStr")) or _date(src.get("postingDate"))
     floor = _money(src.get("awardFloor"))
@@ -453,6 +456,8 @@ def write_json(path: Path, opps: list[Opportunity], meta: dict) -> None:
 
 
 def write_csv(path: Path, opps: list[Opportunity]) -> None:
+    """One row per opportunity shown in the report: closed and unscreened listings are left out."""
+    opps = [o for o in opps if o.verdict not in ("closed", "not screened")]
     cols = ["top_pick", "verdict", "relevance", "title", "agency", "number", "status", "open_date",
             "close_date", "award_text", "reasons", "flags", "url"]
     with path.open("w", newline="") as f:
@@ -525,6 +530,7 @@ a{{color:#1d4ed8}}
 </style></head><body><main>
 <h1>Grant Opportunities for The STEAMery</h1>
 <p class="muted">Updated {_e(meta['generated_at'])} · Source: Grants.gov (official US federal listings) · {counts['listings']} listings found, {counts['checked']} with relevant titles checked in detail</p>
+<p><a href="opportunities.csv" download>Download as spreadsheet (CSV)</a></p>
 
 <div class="cards">
  <div class="card"><b>{counts['top_picks']}</b>top picks</div>
